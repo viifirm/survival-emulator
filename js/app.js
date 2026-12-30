@@ -325,8 +325,9 @@
       try {
         const parsed = JSON.parse(reader.result);
         if (!parsed || typeof parsed !== 'object') throw new Error('not an object');
-        state = loadState(); // reset to defaults first, then overlay
-        const d = state;
+        // Base on defaults (NOT the current saved state) so fields missing from
+        // an older export fall back to defaults instead of keeping current values.
+        const d = defaults();
         state = Object.assign(d, parsed, {
           social: Object.assign(d.social, parsed.social || {}),
           self: Object.assign(d.self, parsed.self || {}),
