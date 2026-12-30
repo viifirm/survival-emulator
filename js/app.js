@@ -348,8 +348,30 @@
     toast('已恢复默认配置');
   });
 
+  // ---- mobile config drawer ----
+  const backdrop = document.getElementById('drawerBackdrop');
+  function setDrawer(open) {
+    document.body.classList.toggle('drawer-open', open);
+    backdrop.hidden = !open;
+    if (open) {
+      const first = document.querySelector('.config input, .config select');
+      if (first) first.focus({ preventScroll: true });
+    }
+  }
+  document.getElementById('btnConfigToggle').addEventListener('click', () => setDrawer(true));
+  document.getElementById('btnCloseConfig').addEventListener('click', () => setDrawer(false));
+  backdrop.addEventListener('click', () => setDrawer(false));
+  document.getElementById('btnDoneConfig').addEventListener('click', () => {
+    setDrawer(false);
+    document.querySelector('.results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setDrawer(false); });
+
   let resizeTimer;
-  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(recalc, 120); });
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 1020) setDrawer(false);
+    clearTimeout(resizeTimer); resizeTimer = setTimeout(recalc, 120);
+  });
 
   applyStateToForm();
   recalc();

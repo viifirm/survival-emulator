@@ -21,6 +21,7 @@
     </div>
   </div>
   <div class="top-actions">
+    <button type="button" id="btnConfigToggle" class="btn mobile-only">修改配置</button>
     <span id="saveState" class="save-state" title="配置自动保存在本机浏览器">已自动保存</span>
     <button type="button" id="btnExport" class="btn">导出配置</button>
     <label class="btn file-btn">导入配置<input type="file" id="fileImport" accept="application/json,.json" hidden></label>
@@ -30,6 +31,10 @@
 
 <main class="layout">
   <aside class="panel config" aria-label="配置">
+    <div class="drawer-head mobile-only">
+      <strong>配置</strong>
+      <button type="button" id="btnCloseConfig" class="btn" aria-label="收起侧栏">✕ 收起</button>
+    </div>
     <section class="card">
       <h2>1 · 基本与收入</h2>
       <div class="grid2">
@@ -105,7 +110,10 @@
       <button type="button" id="btnAddOther" class="btn btn-block">＋ 添加其他支出</button>
       <p class="hint">房贷、保险、房租、订阅……按月或按年填写。勾选「退休后继续」则退休后仍计入。</p>
     </section>
+    <button type="button" id="btnDoneConfig" class="btn btn-block mobile-only done-btn">完成 · 查看结果</button>
   </aside>
+
+  <div id="drawerBackdrop" class="backdrop mobile-only" hidden></div>
 
   <section class="results" aria-label="模拟结果">
     <div id="alert" class="alert" hidden></div>
