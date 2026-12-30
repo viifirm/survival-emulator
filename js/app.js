@@ -348,6 +348,110 @@
     toast('已恢复默认配置');
   });
 
+  // ---- 牛马激励：工资实时计时 ----
+  const NIMA_KEY = 'survival-emulator-nima-v1';
+  let nimaTimer = null;
+  function nimaDefaults() {
+    return { salary: state.monthlyIncome || 0, workdays: 21, start: '09:00', end: '18:00', saturday: false, intervalMs: 1000 };
+  }
+  function loadNima() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(NIMA_KEY));
+      return Object.assign(nimaDefaults(), saved || {});
+    } catch (e) { return nimaDefaults(); }
+  }
+  function readNimaInputs() {
+    return {
+      salary: Number(document.getElementById('nimaSalary').value) || 0,
+      workdays: Math.max(1, Number(document.getElementById('nimaWorkdays').value) || 21),
+      start: document.getElementById('nimaStart').value || '09:00',
+      end: document.getElementById('nimaEnd').value || '18:00',
+      saturday: document.getElementById('nimaSaturday').checked,
+      intervalMs: Number(document.getElementById('nimaInterval').value) || 1000
+    };
+  }
+  function saveNima() {
+    try { localStorage.setItem(NIMA_KEY, JSON.stringify(readNimaInputs())); } catch (e) {}
+  }
+  function parseHM(v) { const [h, m] = String(v).split(':').map(Number); return (h || 0) * 3600 + (m || 0) * 60; }
+  function fmtHMS(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    const p = n => String(n).padStart(2, '0');
+    return p(Math.floor(sec / 3600)) + ':' + p(Math.floor(sec % 3600 / 60)) + ':' + p(sec % 60);
+  }
+  function tickNima() {
+    const cfg = readNimaInputs();
+    const errEl = document.getElementById('nimaError');
+    const startSec = parseHM(cfg.start), endSec = parseHM(cfg.end);
+    const workSec = endSec - startSec;
+    const daily = cfg.workdays > 0 ? cfg.salary / cfg.workdays : 0;
+    const perSecond = workSec > 0 ? daily / workSec : 0;
+    document.getElementById('nimaDaily').textContent = '¥' + daily.toFixed(2);
+    document.getElementById('nimaPerSecond').textContent = '¥' + perSecond.toFixed(6) + ' / 秒';
+    if (workSec <= 0) {
+      errEl.hidden = false; errEl.textContent = '下班时间必须晚于上班时间。';
+      document.getElementById('nimaEarned').textContent = '¥0.00';
+      document.getElementById('nimaProgress').style.width = '0%';
+      document.getElementById('nimaCountdown').textContent = '--:--:--';
+      document.getElementById('nimaStatus').textContent = '时间设置无效';
+      return;
+    }
+    errEl.hidden = true;
+    const now = new Date();
+    const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+    const day = now.getDay(); // 0=周日
+    const workingToday = (day >= 1 && day <= 5) || (day === 6 && cfg.saturday);
+    const statusEl = document.getElementById('nimaStatus');
+    const labelEl = document.getElementById('nimaCountdownLabel');
+    const cdEl = document.getElementById('nimaCountdown');
+    const earnedEl = document.getElementById('nimaEarned');
+    const barEl = document.getElementById('nimaProgress');
+    if (!workingToday) {
+      statusEl.textContent = '休息日'; labelEl.textContent = '今天休息';
+      earnedEl.textContent = '¥0.00'; barEl.style.width = '0%'; cdEl.textContent = '--:--:--';
+      return;
+    }
+    if (nowSec < startSec) {
+      statusEl.textContent = '未开始上班'; labelEl.textContent = '还有多久上班';
+      earnedEl.textContent = '¥0.00'; barEl.style.width = '0%'; cdEl.textContent = fmtHMS(startSec - nowSec);
+    } else if (nowSec >= endSec) {
+      statusEl.textContent = '已下班'; labelEl.textContent = '今日已完成';
+      earnedEl.textContent = '¥' + daily.toFixed(2); barEl.style.width = '100%'; cdEl.textContent = '00:00:00';
+    } else {
+      const elapsed = nowSec - startSec;
+      statusEl.textContent = '工作中'; labelEl.textContent = '还有多久下班';
+      earnedEl.textContent = '¥' + (perSecond * elapsed).toFixed(2);
+      barEl.style.width = (elapsed / workSec * 100) + '%';
+      cdEl.textContent = fmtHMS(endSec - nowSec);
+    }
+  }
+  function restartNimaTimer() {
+    if (nimaTimer) clearInterval(nimaTimer);
+    nimaTimer = setInterval(tickNima, readNimaInputs().intervalMs);
+  }
+  function openNima() {
+    const cfg = loadNima();
+    document.getElementById('nimaSalary').value = cfg.salary;
+    document.getElementById('nimaWorkdays').value = cfg.workdays;
+    document.getElementById('nimaStart').value = cfg.start;
+    document.getElementById('nimaEnd').value = cfg.end;
+    document.getElementById('nimaSaturday').checked = !!cfg.saturday;
+    document.getElementById('nimaInterval').value = String(cfg.intervalMs);
+    document.getElementById('nimaOverlay').hidden = false;
+    tickNima(); restartNimaTimer();
+  }
+  function closeNima() {
+    document.getElementById('nimaOverlay').hidden = true;
+    if (nimaTimer) { clearInterval(nimaTimer); nimaTimer = null; }
+  }
+  document.getElementById('btnNima').addEventListener('click', openNima);
+  document.getElementById('btnNimaClose').addEventListener('click', closeNima);
+  document.getElementById('nimaOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeNima(); });
+  ['nimaSalary', 'nimaWorkdays', 'nimaStart', 'nimaEnd', 'nimaSaturday', 'nimaInterval'].forEach(id => {
+    document.getElementById(id).addEventListener('input', () => { saveNima(); tickNima(); });
+    document.getElementById(id).addEventListener('change', () => { saveNima(); if (id === 'nimaInterval') restartNimaTimer(); tickNima(); });
+  });
+
   // ---- mobile config drawer ----
   const backdrop = document.getElementById('drawerBackdrop');
   function setDrawer(open) {

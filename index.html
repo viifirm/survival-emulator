@@ -25,6 +25,7 @@
     <span id="saveState" class="save-state" title="配置自动保存在本机浏览器">已自动保存</span>
     <button type="button" id="btnExport" class="btn">导出配置</button>
     <label class="btn file-btn">导入配置<input type="file" id="fileImport" accept="application/json,.json" hidden></label>
+    <button type="button" id="btnNima" class="btn">牛马激励</button>
     <button type="button" id="btnReset" class="btn btn-danger">恢复默认</button>
   </div>
 </header>
@@ -145,6 +146,48 @@
 <footer>
   纯静态 PWA · 数据只存在你的浏览器里（localStorage）· 离线可用 · 个税使用现行 7 级速算表，社保费率请按你所在城市调整。
 </footer>
+
+<div id="nimaOverlay" class="modal-overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="牛马激励">
+    <div class="modal-head">
+      <h2>牛马激励 <span>工资实时计时</span></h2>
+      <button type="button" id="btnNimaClose" class="btn" aria-label="关闭">✕</button>
+    </div>
+    <div class="grid2">
+      <label>月薪 (¥)<input type="number" id="nimaSalary" min="0" step="100"></label>
+      <label>每月计薪天数<input type="number" id="nimaWorkdays" min="1" max="31" step="1"></label>
+      <label>上班时间<input type="time" id="nimaStart" value="09:00"></label>
+      <label>下班时间<input type="time" id="nimaEnd" value="18:00"></label>
+      <label>更新频率
+        <select id="nimaInterval">
+          <option value="100">100 毫秒</option>
+          <option value="250">250 毫秒</option>
+          <option value="500">500 毫秒</option>
+          <option value="1000" selected>1 秒</option>
+          <option value="2000">2 秒</option>
+          <option value="5000">5 秒</option>
+        </select>
+      </label>
+    </div>
+    <label class="check"><input type="checkbox" id="nimaSaturday"> 周六上班（周日永远休息，周末不算钱）</label>
+    <p class="hint">日薪 = 月薪 ÷ 每月计薪天数（默认 21）；秒薪 = 日薪 ÷ 当天工作时长。只在上班时间段内计时。</p>
+    <div class="nima-stats">
+      <div class="nima-stat"><span>日薪</span><b id="nimaDaily">¥0.00</b></div>
+      <div class="nima-stat"><span>秒薪</span><b id="nimaPerSecond">¥0.000000 / 秒</b></div>
+      <div class="nima-stat"><span>今日状态</span><b id="nimaStatus">—</b></div>
+    </div>
+    <div class="nima-earned">
+      <span>今天已挣到的钱</span>
+      <div id="nimaEarned">¥0.00</div>
+      <div class="progress"><div id="nimaProgress" class="progress-bar"></div></div>
+    </div>
+    <div class="nima-countdown">
+      <span id="nimaCountdownLabel">还有多久下班</span>
+      <div id="nimaCountdown">--:--:--</div>
+    </div>
+    <p id="nimaError" class="nima-error" hidden></p>
+  </div>
+</div>
 
 <script src="js/calc.js"></script>
 <script src="js/app.js"></script>
