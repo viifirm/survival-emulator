@@ -40,6 +40,13 @@
         <label>年利率 (%)<input type="number" data-bind="interestRate" min="-10" max="30" step="0.1"></label>
         <label>月薪 (税前 ¥)<input type="number" data-bind="monthlyIncome" min="0" step="100"></label>
         <label>年薪增长率 (%)<input type="number" data-bind="incomeGrowth" min="-5" max="20" step="0.1"></label>
+        <label>性别
+          <select data-bind="gender">
+            <option value="male">男（法定退休 60 岁）</option>
+            <option value="female">女（法定退休 55 岁）</option>
+          </select>
+        </label>
+        <label>法定退休年龄<input type="number" data-bind="statutoryAge" min="40" max="80" step="1"></label>
         <label>工作到年龄<input type="number" data-bind="workUntilAge" min="1" max="100" step="1"></label>
         <label>退休金 (月 ¥)<input type="number" data-bind="pensionMonthly" min="0" step="100"></label>
         <label>退休金增长率 (%)<input type="number" data-bind="pensionGrowth" min="-5" max="20" step="0.1"></label>
@@ -48,7 +55,7 @@
         <label>每周工作天数<input type="number" data-bind="workdaysPerWeek" min="0" max="7" step="1"></label>
       </div>
       <label class="check"><input type="checkbox" data-bind="retiredUseWeekendPattern"> 退休后每天按「周末」标准吃饭（含娱乐，不含交通）</label>
-      <p class="hint">个税起征点固定 5,000 元/月；退休金免个税，退休后不再扣缴社保/公积金（仅可选医保扣缴）。</p>
+      <p class="hint">个税起征点固定 5,000 元/月；退休金免个税，退休后不再扣缴社保/公积金（仅可选医保扣缴）。退休金按法定年龄发放（男 60 / 女 55，可改）；提前停工到法定年龄前是无收入空档期，晚于法定年龄退休则退休金从实际退休年龄开始。</p>
     </section>
 
     <section class="card">

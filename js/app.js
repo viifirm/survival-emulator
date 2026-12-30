@@ -14,6 +14,7 @@
       startYear: new Date().getFullYear(), currentAge: 30, endAge: 100,
       startSavings: 50000, interestRate: 3,
       monthlyIncome: 12000, incomeGrowth: 3,
+      gender: 'male', statutoryAge: 60,
       workUntilAge: 60, pensionMonthly: 4000, pensionGrowth: 2,
       specialDeduction: 0, retireeMedicalRate: 0,
       workdaysPerWeek: 5, retiredUseWeekendPattern: true,
@@ -172,8 +173,8 @@
   function renderTable(rows) {
     const tbody = document.querySelector('#resultTable tbody');
     tbody.innerHTML = rows.map(r =>
-      '<tr class="' + (r.working ? '' : 'retired') + (r.closing < 0 ? ' neg' : '') + '">' +
-      '<td>' + r.age + '</td><td>' + r.year + '</td><td>' + (r.working ? '在职' : '退休') + '</td>' +
+      '<tr class="' + (r.phase === 'pension' ? 'retired' : r.phase === 'gap' ? 'gap' : '') + (r.closing < 0 ? ' neg' : '') + '">' +
+      '<td>' + r.age + '</td><td>' + r.year + '</td><td>' + (r.phase === 'pension' ? '退休' : r.phase === 'gap' ? '空档' : '在职') + '</td>' +
       '<td class="num">' + fmt(r.grossMonthly) + '</td><td class="num">' + fmt(r.socialMonthly) + '</td>' +
       '<td class="num">' + fmt(r.taxMonthly) + '</td><td class="num">' + fmt(r.netMonthly) + '</td>' +
       '<td class="num">' + fmt(r.incomeYearly) + '</td><td class="num">' + fmt(r.interest) + '</td>' +
@@ -223,12 +224,18 @@
       ctx.strokeStyle = '#b42318'; ctx.setLineDash([4, 4]);
       ctx.beginPath(); ctx.moveTo(padL, Y(0)); ctx.lineTo(w - padR, Y(0)); ctx.stroke(); ctx.setLineDash([]);
     }
-    // retirement marker
-    const firstRet = rows.find(r => !r.working);
-    if (firstRet) {
+    // pension-start marker (statutory age), plus work-end marker when there's a gap
+    const firstPen = rows.find(r => r.phase === 'pension');
+    if (firstPen) {
       ctx.strokeStyle = '#b54708'; ctx.setLineDash([5, 4]);
-      ctx.beginPath(); ctx.moveTo(X(firstRet.age), padT); ctx.lineTo(X(firstRet.age), padT + plotH); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = '#b54708'; ctx.textAlign = 'left'; ctx.fillText('退休 ' + firstRet.age + ' 岁', Math.min(X(firstRet.age) + 5, w - 90), padT + 14);
+      ctx.beginPath(); ctx.moveTo(X(firstPen.age), padT); ctx.lineTo(X(firstPen.age), padT + plotH); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#b54708'; ctx.textAlign = 'left'; ctx.fillText('退休金 ' + firstPen.age + ' 岁', Math.min(X(firstPen.age) + 5, w - 100), padT + 14);
+    }
+    const firstGap = rows.find(r => r.phase === 'gap');
+    if (firstGap) {
+      ctx.strokeStyle = '#8a94ae'; ctx.setLineDash([3, 4]);
+      ctx.beginPath(); ctx.moveTo(X(firstGap.age), padT); ctx.lineTo(X(firstGap.age), padT + plotH); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#8a94ae'; ctx.textAlign = 'left'; ctx.fillText('停工 ' + firstGap.age + ' 岁', Math.min(X(firstGap.age) + 5, w - 90), padT + 30);
     }
     // area + line
     ctx.beginPath();
@@ -243,10 +250,18 @@
 
   // ---- events ----
   document.querySelectorAll('[data-bind]').forEach(el => {
-    el.addEventListener('input', () => {
-      setPath(state, el.dataset.bind, el.type === 'checkbox' ? el.checked : Number(el.value));
+    const handler = () => {
+      setPath(state, el.dataset.bind, el.type === 'checkbox' ? el.checked : el.tagName === 'SELECT' ? el.value : Number(el.value));
+      // Switching gender resets the statutory age to the gender default (editable afterwards).
+      if (el.dataset.bind === 'gender') {
+        state.statutoryAge = el.value === 'female' ? 55 : 60;
+        const sa = document.querySelector('input[data-bind="statutoryAge"]');
+        if (sa) sa.value = state.statutoryAge;
+      }
       persist(); recalc();
-    });
+    };
+    el.addEventListener('input', handler);
+    el.addEventListener('change', handler);
   });
 
   const familyList = document.getElementById('familyList');

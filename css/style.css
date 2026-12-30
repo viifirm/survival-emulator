@@ -61,6 +61,7 @@ th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;whit
 th:first-child,td:first-child,th:nth-child(2),td:nth-child(2),th:nth-child(3),td:nth-child(3){text-align:center}
 thead th{position:sticky;top:0;background:#eef3f1;z-index:2;font-weight:700}
 tbody tr.retired{background:#f7f9f8}
+tbody tr.gap{background:#fff8ec}
 tbody tr.neg td:last-child{color:var(--danger);font-weight:700}
 tbody tr:hover{background:var(--accent-soft)}
 td.num,th.num{font-family:var(--mono)}

@@ -78,6 +78,13 @@
     const endAge = Math.round(num(cfg.endAge, 100));
     const startYear = Math.round(num(cfg.startYear, new Date().getFullYear()));
     const workUntilAge = Math.round(num(cfg.workUntilAge, 60));
+    // Pension is statutory: male 60, female 55 (explicit statutoryAge overrides).
+    // If work ends before the statutory age there is an income gap; if work
+    // continues past it, pension starts at actual retirement (work-until age).
+    const statutoryAge = cfg.statutoryAge != null && cfg.statutoryAge !== ''
+      ? Math.round(num(cfg.statutoryAge, 60))
+      : (cfg.gender === 'female' ? 55 : 60);
+    const pensionStartAge = Math.max(workUntilAge, statutoryAge);
     const rate = num(cfg.interestRate, 0) / 100;
     const growth = num(cfg.incomeGrowth, 0) / 100;
     const pensionGrowth = num(cfg.pensionGrowth, 0) / 100;
@@ -95,21 +102,25 @@
     for (let age = startAge; age <= endAge; age++) {
       const year = startYear + (age - startAge);
       const working = age < workUntilAge;
+      const pensioner = age >= pensionStartAge;
       const yearsElapsed = age - startAge;
       const opening = balance;
       const interest = opening * rate;
-      let gross = 0, social = 0, tax = 0, net = 0;
+      let gross = 0, social = 0, tax = 0, net = 0, phase = 'work';
 
       if (working) {
         gross = num(cfg.monthlyIncome, 0) * Math.pow(1 + growth, yearsElapsed);
         social = calcSocialInsurance(gross, cfg.social).total;
         tax = calcIncomeTax(gross - social - stdDed - specialDed);
         net = gross - social - tax;
-      } else {
-        gross = num(cfg.pensionMonthly, 0) * Math.pow(1 + pensionGrowth, yearsElapsed - (workUntilAge - startAge));
+      } else if (pensioner) {
+        phase = 'pension';
+        gross = num(cfg.pensionMonthly, 0) * Math.pow(1 + pensionGrowth, yearsElapsed - (pensionStartAge - startAge));
         social = gross * retireeMedicalRate; // retiree medical deduction only, pension is 个税-exempt
         net = gross - social;
         if (balanceAtRetirement === null) balanceAtRetirement = opening;
+      } else {
+        phase = 'gap'; // work has ended but statutory pension age not reached: no income
       }
 
       let food = 0;
@@ -129,7 +140,7 @@
       if (firstNegativeAge === null && balance < 0) firstNegativeAge = age;
 
       rows.push({
-        age, year, working,
+        age, year, working, pensioner, phase,
         grossMonthly: gross, socialMonthly: social, taxMonthly: tax, netMonthly: net,
         incomeYearly, deductionsYearly: (social + tax) * 12,
         interest, foodYearly: food, otherYearly: other, spendingYearly: spending,
@@ -142,6 +153,7 @@
       summary: {
         finalBalance: balance,
         balanceAtRetirement,
+        pensionStartAge, statutoryAge,
         firstNegativeAge,
         totalInterest, totalSpending, totalNetIncome,
         peakBalance: peak,
