@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>生存模拟器 · Survival Emulator</title>
+<meta name="description" content="从现在算到 100 岁：收入、社保、医保、个税、日常开销与储蓄利息的终身现金流模拟。">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <img src="icons/icon-192.png" alt="" width="36" height="36">
+    <div>
+      <h1>生存模拟器 <span>Survival Emulator</span></h1>
+      <p>从现在算到 100 岁 · 收入 − 社保 − 个税 − 开销 → 储蓄生息</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span id="saveState" class="save-state" title="配置自动保存在本机浏览器">已自动保存</span>
+    <button type="button" id="btnExport" class="btn">导出配置</button>
+    <label class="btn file-btn">导入配置<input type="file" id="fileImport" accept="application/json,.json" hidden></label>
+    <button type="button" id="btnReset" class="btn btn-danger">恢复默认</button>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="panel config" aria-label="配置">
+    <section class="card">
+      <h2>1 · 基本与收入</h2>
+      <div class="grid2">
+        <label>起始年份<input type="number" data-bind="startYear" min="2000" max="2100" step="1"></label>
+        <label>当前年龄<input type="number" data-bind="currentAge" min="0" max="99" step="1"></label>
+        <label>模拟到年龄<input type="number" data-bind="endAge" min="1" max="130" step="1"></label>
+        <label>当前储蓄 (¥)<input type="number" data-bind="startSavings" min="0" step="100"></label>
+        <label>年利率 (%)<input type="number" data-bind="interestRate" min="-10" max="30" step="0.1"></label>
+        <label>月薪 (税前 ¥)<input type="number" data-bind="monthlyIncome" min="0" step="100"></label>
+        <label>年薪增长率 (%)<input type="number" data-bind="incomeGrowth" min="-5" max="20" step="0.1"></label>
+        <label>工作到年龄<input type="number" data-bind="workUntilAge" min="1" max="100" step="1"></label>
+        <label>退休金 (月 ¥)<input type="number" data-bind="pensionMonthly" min="0" step="100"></label>
+        <label>退休金增长率 (%)<input type="number" data-bind="pensionGrowth" min="-5" max="20" step="0.1"></label>
+        <label>个税专项附加扣除 (月 ¥)<input type="number" data-bind="specialDeduction" min="0" step="100"></label>
+        <label>退休后医保扣缴 (退休金 %)<input type="number" data-bind="retireeMedicalRate" min="0" max="20" step="0.1"></label>
+        <label>每周工作天数<input type="number" data-bind="workdaysPerWeek" min="0" max="7" step="1"></label>
+      </div>
+      <label class="check"><input type="checkbox" data-bind="retiredUseWeekendPattern"> 退休后每天按「周末」标准吃饭（含娱乐，不含交通）</label>
+      <p class="hint">个税起征点固定 5,000 元/月；退休金免个税，退休后不再扣缴社保/公积金（仅可选医保扣缴）。</p>
+    </section>
+
+    <section class="card">
+      <h2>2 · 社保 / 医保 / 公积金 <span class="sub">按工资基数计，个人部分</span></h2>
+      <div class="grid2">
+        <label>缴费基数下限 (¥)<input type="number" data-bind="social.baseFloor" min="0" step="100"></label>
+        <label>缴费基数上限 (¥)<input type="number" data-bind="social.baseCeiling" min="0" step="100"></label>
+        <label>养老保险 (%)<input type="number" data-bind="social.pensionRate" min="0" max="30" step="0.1"></label>
+        <label>医疗保险 (%)<input type="number" data-bind="social.medicalRate" min="0" max="10" step="0.1"></label>
+        <label>医保固定额 (¥/月)<input type="number" data-bind="social.medicalFixed" min="0" step="1"></label>
+        <label>失业保险 (%)<input type="number" data-bind="social.unemploymentRate" min="0" max="5" step="0.1"></label>
+        <label>工伤保险 (%)<input type="number" data-bind="social.injuryRate" min="0" max="5" step="0.1"></label>
+        <label>生育保险 (%)<input type="number" data-bind="social.maternityRate" min="0" max="5" step="0.1"></label>
+        <label>住房公积金 (%)<input type="number" data-bind="social.housingRate" min="0" max="30" step="0.1"></label>
+      </div>
+      <label class="check"><input type="checkbox" data-bind="social.housingEnabled"> 扣除住房公积金（个人部分）</label>
+      <p class="hint">用人单位承担的部分不影响到手收入，因此不计入模拟。基数 = min(max(月薪, 下限), 上限)。</p>
+    </section>
+
+    <section class="card">
+      <h2>3 · 本人每日开销</h2>
+      <div class="subhead">工作日</div>
+      <div class="grid2">
+        <label>早餐 (¥/天)<input type="number" data-bind="self.breakfastWork" min="0" step="1"></label>
+        <label>午餐 (¥/天)<input type="number" data-bind="self.lunchWork" min="0" step="1"></label>
+        <label>晚餐 (¥/天)<input type="number" data-bind="self.dinnerWork" min="0" step="1"></label>
+        <label>交通费 (¥/工作日)<input type="number" data-bind="self.transport" min="0" step="1"></label>
+      </div>
+      <div class="subhead">周末</div>
+      <div class="grid2">
+        <label>早餐 (¥/天)<input type="number" data-bind="self.breakfastWeekend" min="0" step="1"></label>
+        <label>午餐 (¥/天)<input type="number" data-bind="self.lunchWeekend" min="0" step="1"></label>
+        <label>晚餐 (¥/天)<input type="number" data-bind="self.dinnerWeekend" min="0" step="1"></label>
+        <label>娱乐费 (¥/周末天)<input type="number" data-bind="self.amusement" min="0" step="1"></label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>4 · 家庭成员 <span class="sub">需要养活的人</span></h2>
+      <div id="familyList"></div>
+      <button type="button" id="btnAddFamily" class="btn btn-block">＋ 添加家庭成员</button>
+    </section>
+
+    <section class="card">
+      <h2>5 · 其他支出</h2>
+      <div id="otherList"></div>
+      <button type="button" id="btnAddOther" class="btn btn-block">＋ 添加其他支出</button>
+      <p class="hint">房贷、保险、房租、订阅……按月或按年填写。勾选「退休后继续」则退休后仍计入。</p>
+    </section>
+  </aside>
+
+  <section class="results" aria-label="模拟结果">
+    <div id="alert" class="alert" hidden></div>
+    <div class="stat-grid" id="stats"></div>
+    <div class="card">
+      <h2>余额曲线 <span class="sub">按年龄 · 虚线为退休年龄</span></h2>
+      <div class="chart-wrap"><canvas id="chart" height="280" aria-label="余额随年龄变化曲线"></canvas></div>
+    </div>
+    <div class="card table-card">
+      <h2>逐年明细 <span class="sub" id="tableSub"></span></h2>
+      <div class="table-wrap">
+        <table id="resultTable">
+          <thead>
+            <tr>
+              <th>年龄</th><th>公历</th><th>状态</th>
+              <th>月薪（税前）</th><th>社保+公积金（月）</th><th>个税（月）</th><th>月到手</th>
+              <th>年收入</th><th>利息</th><th>日常开销</th><th>其他支出</th><th>总支出</th>
+              <th>净存入</th><th>期末余额</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="hint">利息按年初余额 × 年利率计；年末余额 = 年初余额 + 利息 + 年收入 − 年支出。余额为负表示当年透支，利息继续按负余额计息。</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  纯静态 PWA · 数据只存在你的浏览器里（localStorage）· 离线可用 · 个税使用现行 7 级速算表，社保费率请按你所在城市调整。
+</footer>
+
+<script src="js/calc.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
