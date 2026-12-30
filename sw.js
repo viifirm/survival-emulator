@@ -1,5 +1,5 @@
 /* Survival Emulator service worker — network-first for HTML/JS/CSS, cache fallback offline. */
-const VERSION = 'survival-v3';
+const VERSION = 'survival-v4';
 const SHELL = VERSION + '-shell';
 const PRECACHE = [
   './',
